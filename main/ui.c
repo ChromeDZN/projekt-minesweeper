@@ -24,8 +24,8 @@ void draw_board() {
     int padding_x =(320 - board_width)/2;
     int padding_y =(240 - board_height)/2;
 
-    for(int i = padding_x; i < (board_width + padding_x); i++) {
-        for (int j = padding_y; j < (board_height+padding_y); j++)
+    for(int i = padding_x; i < (board_width + padding_x + 1); i++) {
+        for (int j = padding_y; j < (board_height+padding_y+1); j++)
         {
             /* code */
             if(i % tile_size == 0 || j % tile_size == 0) {
@@ -34,11 +34,11 @@ void draw_board() {
                 draw_pixel(i,j,0x49);
             }
 
-            if(i == (board_width + padding_x - 1)) {
+            if(i == (board_width + padding_x)) {
                 draw_pixel(i,j,0b11111111);
             }
 
-            if(j == (board_height+padding_y - 1)) {
+            if(j == (board_height+padding_y)) {
                 draw_pixel(i,j,0b11111111);
             }
         }
