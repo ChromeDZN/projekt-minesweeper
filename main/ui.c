@@ -108,10 +108,12 @@ void fill_tile(int xIndex, int yIndex, int color){
 }
 
 void update_board(void){
+    // int xpos;
+    // int ypos;
     for (int y=0; y<height; y++){
         for (int x=0; x<width; x++){
-            int xpos = find_tile_x(x);
-            int ypos = find_tile_y(y);
+            // xpos = find_tile_x(x);
+            // ypos = find_tile_y(y);
             if (state[y][x]==0){
                 fill_tile(x, y, 0x92);
             }
@@ -119,7 +121,7 @@ void update_board(void){
                 // fill_tile(x, y, 0b11100000);
                 if (board[y][x]==9){
                     fill_tile(x, y, 0b11100000);
-                    draw_char('*', xpos, ypos, 0x00);
+                    draw_char('*', find_tile_x(x), find_tile_y(y), 0x00);
                 }
                 else{
                     fill_tile(x, y, 0x49);
@@ -127,7 +129,7 @@ void update_board(void){
                         draw_pixel(20, 20, 0b11100000);  
                         // fill_tile(x, y, 0b00011100);
                         char number = '0' + board[y][x];
-                        draw_char('1', xpos, ypos, 0b00011100);
+                        draw_char(number, find_tile_x(x), find_tile_y(y), 0x00);
                     }
                 }
             }
