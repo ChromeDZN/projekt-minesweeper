@@ -77,8 +77,8 @@ void set_mines(void) {
 }
 
 void count_adjacent(void){
-    for (int x = 0; x<=width; x++){
-        for (int y = 0; y<=height; y++){
+    for (int x = 0; x<width; x++){
+        for (int y = 0; y<height; y++){
             if (board[y][x] == 9){
                 continue;
             }
