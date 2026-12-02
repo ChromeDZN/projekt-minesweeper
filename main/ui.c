@@ -90,6 +90,9 @@ int get_color(char c) {
         case '5': return 0b11110000;
         case '6': return 0b00011111;
         case '7': return 0b11111100;
+        case 0: return 0x92;
+        case 1: return 0x49;
+        case 2: return 0x92;
         default:  return 0b11111111;
     }
 }
@@ -103,6 +106,21 @@ void fill_tile(int xIndex, int yIndex, int color){
     for (int dy = 1; dy < tile_size; dy++){
         for (int dx = 1; dx<tile_size; dx++){
             draw_pixel(x+dx, y+dy, color);
+        }
+    }
+}
+
+void border_tile(int xIndex, int yIndex, int color) {
+    int board_length = width*tile_size;
+    int padding_y = (240 - board_length)/2;
+    int padding_x = (320 - board_length)/2;
+    int x = padding_x + (tile_size) * xIndex;
+    int y = padding_y + (tile_size) * yIndex;
+    for (int dy = 1; dy < tile_size; dy++){
+        for (int dx = 1; dx<tile_size; dx++){
+            if (dy == 1 || dy == (tile_size - 1) || dx == 1 || dx == (tile_size - 1)) {
+                draw_pixel(x+dx, y+dy, color);
+            }
         }
     }
 }
@@ -129,10 +147,63 @@ void update_board(void){
                         draw_pixel(20, 20, 0b11100000);  
                         // fill_tile(x, y, 0b00011100);
                         char number = '0' + board[y][x];
-                        draw_char(number, find_tile_x(x), find_tile_y(y), 0x00);
+                        draw_char(number, find_tile_x(x), find_tile_y(y), get_color(number));
                     }
                 }
-            }
+            } else {
+                draw_char('f', find_tile_x(x), find_tile_y(y), 0xFF);
+            } 
         }
     }
 }
+
+void draw_rect(int x, int y, int width, int height, int color){
+    for (int dy = 0; dy<height; dy++){
+        for (int dx = 0; dx<width; dx++){
+            draw_pixel(x+dx,y+dy, color);
+        }
+    }
+}
+
+void draw_char_size(char c, int x, int y, int color, int size){
+    for (int i = 0; i < 8; i++ ) {
+        char line = font8x8_basic[(int)c][i];
+        for (int j = 0; j < 8; j++ ) {
+            int bit = 1 & line >> j;
+            if (bit) {
+                draw_rect(x+j*size, y+i*size, size, size, color);
+            }
+        }
+
+    }
+}
+
+void draw_string(char s[], int x, int y, int color, int size){
+    for (int i=0; s[i]!='\0'; i++){
+        draw_char_size(s[i], x+i*8*size, y, color, size);
+    }
+}
+void start_screen(void){
+    draw_bg();
+    // draw_rect(20,20,280, 200, 0x00);
+    draw_rect(0,0, 320, 3, 0xFF);
+    draw_rect(0,237, 320, 3, 0xFF);
+    draw_rect(317, 0, 3, 240, 0xFF);
+    draw_rect(0,0, 3, 240, 0xFF);
+
+    draw_rect(9,9, 302, 3, 0x92);
+    draw_rect(9,9, 3, 222, 0x92);
+    draw_rect(9,228, 302, 3, 0x92);
+    draw_rect(311, 9, 3, 222, 0x92);
+
+    draw_string("MINESWEEPER", 71, 31, 0b11110000, 2);
+    draw_string("MINESWEEPER", 74, 30, 0xFC, 2);
+    // draw_string("SELECT DIFFICULTY", 92, 62, 0xFF, 1);
+    draw_rect(18, 50, 284, 3,0xFC);
+
+    draw_rect(90,70,60,20,0x92);
+    draw_rect(90,100,60,20,0x92);
+    draw_rect(90,130,60,20,0x92);
+
+}
+
