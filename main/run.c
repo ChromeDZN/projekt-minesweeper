@@ -13,7 +13,9 @@ extern void draw_bg();
 extern void draw_board();
 extern void draw_pixel();
 extern void update_board();
-extern void start_screen();
+extern void start_screen(int selected);
+extern void update_start_menu(int selected);
+extern int menu_action(int *selected);
 extern void draw_char(char c, int x, int y, int color);
 extern int find_tile_x(int xIndex);
 extern int find_tile_y(int yIndex);
@@ -49,7 +51,7 @@ extern void set_bombs(int bombs);
 extern void set_time();
 
 int flags = 0;
-
+int md = 0;
 int main() {
     init_timer();
     // action(2, 3, 2);
@@ -59,73 +61,76 @@ int main() {
     //         state[y][x] = 1;
     //         }
     // }
-   
-    int test = 1;
-    if(test == 1) {
-        while (1) {
+    // start_screen(0);
+    // while (1);
+    while (1) {
+        int selected = 0;
+        reset_timer();
+        set_time();
+        start_screen(selected);
+        while(1){
             seed++;
             update_timer();
-            reset_timer();
-            set_time();
-            if (button_pressed())
-            {   
-                set_difficulty(0);
-                clear_board();
-                set_mines();
-                count_adjacent_loop();
 
-                draw_bg();
-                draw_board();
-
-                cursor_x = 0;
-                cursor_y = 0;
-                old_cursor_x = 0;
-                old_cursor_y = 0;
-                flags = 0;
-                border_tile(cursor_x, cursor_y, 0b11100000);
-                while (1)
-                {
-                    update_timer();
-                    set_time();
-                    set_bombs(mines - flags);
-                    if (button_pressed())
-                    {
-                        int action_number = get_action();
-                        if (action_number == 3) {
-                            border_tile(old_cursor_x, old_cursor_y, get_color(state[old_cursor_y][old_cursor_x]));
-                            border_tile(cursor_x, cursor_y, 0b11100000);
-                        } else {
-                            action(action_number, cursor_x, cursor_y);
-                            update_board();
-                            border_tile(cursor_x, cursor_y, 0b11100000);
-                            if (action_number == 2 && state[cursor_y][cursor_x] == 2)
-                            {
-                                flags++;
-                            } else if (action_number == 2) {
-                                flags--;
-                            }
-                            
-                        }
-                        check_win();
-                        if (game_state == 1) {
-                            //lose
-                            break;
-                        } else if(game_state == 2) {
-                            //win
-                            break;
-                        }
-                    }
-                    
+            if (button_pressed()){ 
+                int result = menu_action(&selected);
+                if (result == 1){
+                    break;
+                } 
+                else if (result == 2){
+                    update_start_menu(selected);
                 }
-            
             }
+                
         }
-    }  
-    else if (test == 2) {
-        start_screen();
-        // draw_char('A', 50, 50, 0xFF);
-        // draw_char_size('A', 100, 100, 0xFF, 1);
-        // draw_rect(160, 160, 20, 20, 0xFF);
+        set_difficulty(selected);
+        clear_board();
+        set_mines();
+        count_adjacent_loop();
+        reset_timer();
+        set_time();
+        
+        draw_bg();
+        draw_board();
+
+        cursor_x = 0;
+        cursor_y = 0;
+        old_cursor_x = 0;
+        old_cursor_y = 0;
+        flags = 0;
+        border_tile(cursor_x, cursor_y, 0b11100000);
+        while (1) {
+            update_timer();
+            set_time();
+            set_bombs(mines - flags);
+            if (button_pressed()) {
+                int action_number = get_action();
+                if (action_number == 3) {
+                    border_tile(old_cursor_x, old_cursor_y, get_color(state[old_cursor_y][old_cursor_x]));
+                    border_tile(cursor_x, cursor_y, 0b11100000);
+                } else {
+                    action(action_number, cursor_x, cursor_y);
+                    update_board();
+                    border_tile(cursor_x, cursor_y, 0b11100000);
+                    if (action_number == 2 && state[cursor_y][cursor_x] == 2) {
+                        flags++;
+                    } else if (action_number == 2) {
+                        flags--;
+                    }
+                        
+                }
+                check_win();
+                if (game_state == 1) {
+                        //lose
+                    break;
+                } else if(game_state == 2) {
+                        //win
+                    break;
+                }
+            }
+                
+        }
+        
     }
-    return 0;
+
 }

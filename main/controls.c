@@ -83,7 +83,7 @@ void set_display(int display_number, int value) {
   display_led = (volatile int*) (0x04000050 + display_number*0x10);
   *display_led = value;
 }
-int numbers[10] = {0b01000000, 0b011111001, 0b00100100, 0b00110000, 0b00011001, 0b00010010, 0b00000010, 0b01111000, 0b00000000, 0b00010000}; 
+int numbers[10] = {0b01000000, 0b01111001, 0b00100100, 0b00110000, 0b00011001, 0b00010010, 0b00000010, 0b01111000, 0b00000000, 0b00010000}; 
 
 void set_time() {
     set_display(0, numbers[elapsed_seconds % 10]);
@@ -131,4 +131,22 @@ int get_action(void) {
             return 2;
         }
     }
+}
+
+int menu_action(int *selected) {
+    if (get_sw(2)) {
+        return 1; 
+    }
+
+    int sw0 = get_sw(0);
+    int sw1 = get_sw(1);
+
+    if (sw1 && sw0) {          
+        *selected = (*selected + 2) % 3;
+        return 2;
+    } else if (!sw1 && !sw0) { 
+        *selected = (*selected + 1) % 3;
+        return 2;
+    }
+    return 0;
 }

@@ -16,6 +16,7 @@ extern int state[16][16];
 #define tile_size 11
 
 void draw_pixel(int x, int y, int color){
+     if (x < 0 || x >= 320 || y < 0 || y >= 240) return;
     vga_screen_buffer = (volatile char*) (0x08000000 + (y*320+x));
     *vga_screen_buffer = color;
 }
@@ -183,7 +184,40 @@ void draw_string(char s[], int x, int y, int color, int size){
         draw_char_size(s[i], x+i*8*size, y, color, size);
     }
 }
-void start_screen(void){
+void draw_button(int x, int y, int w, int h, int selected, char label[], int text_x) {
+    
+    int border;
+    if (selected) {
+        border = 0xFC;
+    } else {
+        border = 0x92;
+    }
+    draw_rect(x + 2, y, w - 4, 2, border);         
+    draw_rect(x + 2, y + h - 2, w - 4, 2, border); 
+    draw_rect(x, y + 2, 2, h - 4, border);        
+    draw_rect(x + w - 2, y + 2, 2, h - 4, border); 
+
+    draw_rect(x + 2, y + 2, w - 4, h - 4, 0x00);
+    draw_rect(x + 3, y + 3, w - 6, h - 6, 0x49);
+
+    draw_string(label, text_x, y + 6, 0xFF, 2);
+}
+
+void update_start_menu(int selected) {
+    
+    draw_rect(72, 84, 20, 100, 0x49);
+
+    
+    draw_button(100, 84,  120, 28, selected == 0, "EASY",   128);
+    draw_button(100, 120, 120, 28, selected == 1, "NORMAL", 112);
+    draw_button(100, 156, 120, 28, selected == 2, "HARD",   128);
+
+    
+    int arrow_y = 84 + selected * 36 + 6;
+    draw_char_size('>', 76, arrow_y, 0xFC, 2);
+}
+
+void start_screen(int selected){
     draw_bg();
     // draw_rect(20,20,280, 200, 0x00);
     draw_rect(0,0, 320, 3, 0xFF);
@@ -196,14 +230,12 @@ void start_screen(void){
     draw_rect(9,228, 302, 3, 0x92);
     draw_rect(311, 9, 3, 222, 0x92);
 
-    draw_string("MINESWEEPER", 71, 31, 0b11110000, 2);
-    draw_string("MINESWEEPER", 74, 30, 0xFC, 2);
+    draw_string("MINESWEEPER", 30, 30, 0b11110000, 3);
+    draw_string("MINESWEEPER", 28, 28, 0xFC, 3);
     // draw_string("SELECT DIFFICULTY", 92, 62, 0xFF, 1);
-    draw_rect(18, 50, 284, 3,0xFC);
+    draw_rect(22, 64, 276, 2, 0xFC);
 
-    draw_rect(90,70,60,20,0x92);
-    draw_rect(90,100,60,20,0x92);
-    draw_rect(90,130,60,20,0x92);
+    update_start_menu(selected);
 
 }
 
