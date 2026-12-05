@@ -5,7 +5,7 @@ OBJECTS ?= $(addsuffix .o, $(basename $(notdir $(SOURCES))))
 LINKER ?= $(SRC_DIR)/dtekv-script.lds
 
 TOOLCHAIN ?= riscv64-unknown-elf-
-CFLAGS ?= -Wall -nostdlib -O1 -mabi=ilp32 -march=rv32imzicsr -fno-builtin
+CFLAGS ?= -Wall -nostdlib -ffreestanding -O3 -fno-inline -mabi=ilp32 -march=rv32imzicsr -mstrict-align -fno-builtin
 
 
 build: clean main.bin

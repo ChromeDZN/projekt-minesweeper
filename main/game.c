@@ -187,4 +187,12 @@ void check_win(void){
     }
 }
 
-// 
+void reveal_all_mines(void) {
+    for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x++) {
+            if (board[y][x] == 9 && state[y][x] != 2) {
+                state[y][x] = 1;
+            }
+        }
+    }
+}

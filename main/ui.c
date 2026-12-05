@@ -11,6 +11,7 @@ void draw_bg() {
 
 extern int height;
 extern int width;
+extern int mines;
 extern int board[16][16];
 extern int state[16][16];
 #define tile_size 11
@@ -239,3 +240,83 @@ void start_screen(int selected){
 
 }
 
+void board_end_banner(int won) {
+    draw_rect(0, 0, 320, 28, 0x49);
+
+    if (won) {
+        draw_string("YOU WIN!", 98, 10, 0x00, 2);
+        draw_string("YOU WIN!", 96, 8, 0b00011100, 2);
+    } else {
+        draw_string("GAME OVER", 90, 10, 0x00, 2);
+        draw_string("GAME OVER", 88, 8, 0b11100000, 2);
+    }
+}
+
+void end_screen(int won, int difficulty, int final_time, int flags_used, int revealed_safe) {
+    int accent;
+    if (won){
+        accent = 0b00011100;
+    } else {
+        accent = 0b11100000;
+    }
+    int total_safe = width * height - mines;
+    if (flags_used > 99) flags_used = 99;
+    draw_bg();
+    draw_rect(0, 0, 320, 3, 0xFF);
+    draw_rect(0, 237, 320, 3, 0xFF);
+    draw_rect(317, 0, 3, 240, 0xFF);
+    draw_rect(0, 0, 3, 240, 0xFF);
+
+    draw_rect(9, 9, 302, 3, 0x92);
+    draw_rect(9, 9, 3, 222, 0x92);
+    draw_rect(9, 228, 302, 3, 0x92);
+    draw_rect(308, 9, 3, 222, 0x92);
+   
+    if (won) {
+        draw_string("YOU WIN!", 66, 26, 0x00, 3);
+        draw_string("YOU WIN!", 64, 24, accent, 3);
+    } else {
+        draw_string("GAME OVER", 54, 26, 0x00, 3);
+        draw_string("GAME OVER", 52, 24, accent, 3);
+    }
+    draw_rect(22, 56, 276, 2, accent);
+    draw_rect(30, 68, 260, 104, 0x92);
+    draw_rect(32, 70, 256, 100, 0x00);
+    draw_rect(33, 71, 254, 98, 0x49);
+
+    //Difficulty
+    if (difficulty == 0) {
+        draw_string("MODE:     EASY", 48, 78, 0xFC, 2);
+    } else if (difficulty == 1) {
+        draw_string("MODE:   NORMAL", 48, 78, 0xFC, 2);
+    } else {
+        draw_string("MODE:     HARD", 48, 78, 0xFC, 2);
+    }
+
+    // Time
+    char time_str[] = "TIME:     000S";
+    time_str[10] = '0' + (final_time / 100) % 10;
+    time_str[11] = '0' + (final_time / 10) % 10;
+    time_str[12] = '0' + final_time % 10;
+    draw_string(time_str, 48, 100, 0xFF, 2);
+
+    // Flags and mines
+    char flag_str[] = "FLAGS:   00/00";
+    flag_str[9]  = '0' + (flags_used / 10) % 10;
+    flag_str[10] = '0' + flags_used % 10;
+    flag_str[12] = '0' + (mines / 10) % 10;
+    flag_str[13] = '0' + mines % 10;
+    draw_string(flag_str, 48, 122, 0xFF, 2);
+
+    // safe tiles
+    char safe_str[] = "SAFE:  000/000";
+    safe_str[7]  = '0' + (revealed_safe / 100) % 10;
+    safe_str[8]  = '0' + (revealed_safe / 10) % 10;
+    safe_str[9]  = '0' + revealed_safe % 10;
+    safe_str[11] = '0' + (total_safe / 100) % 10;
+    safe_str[12] = '0' + (total_safe / 10) % 10;
+    safe_str[13] = '0' + total_safe % 10;
+    draw_string(safe_str, 48, 144, 0xFF, 2);
+    draw_button(64, 186, 192, 28, 1, "PLAY AGAIN", 80);
+    draw_char_size('>', 40, 192, 0xFC, 2);
+}

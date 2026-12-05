@@ -11,7 +11,7 @@ extern void set_mines();
 extern void count_adjacent_loop();
 extern void draw_bg();
 extern void draw_board();
-extern void draw_pixel();
+extern void draw_pixel(int x, int y, int color);
 extern void update_board();
 extern void start_screen(int selected);
 extern void update_start_menu(int selected);
@@ -23,7 +23,9 @@ extern int get_color(char c);
 extern void draw_char_size(char c, int x, int y, int color, int size);
 extern void draw_rect(int x, int y, int width, int height, int color);
 extern void border_tile(int xIndex, int yIndex, int color);
-
+extern void reveal_all_mines();
+extern void board_end_banner(int won);
+extern void end_screen(int won, int difficulty, int final_time, int flags_used, int revealed_safe);
 extern int button_pressed();
 extern int get_action();
 
@@ -42,7 +44,7 @@ extern unsigned int seed;
 
 extern int old_cursor_x;
 extern int old_cursor_y;
-extern int *button;
+extern volatile int *button;
 extern int game_state;
 
 extern int elapsed_seconds;
@@ -54,34 +56,23 @@ int flags = 0;
 int md = 0;
 int main() {
     init_timer();
-    // action(2, 3, 2);
-    
-    // for (int y = 0; y < height; y++) {
-    //     for (int x = 0; x < width; x++) {
-    //         state[y][x] = 1;
-    //         }
-    // }
-    // start_screen(0);
-    // while (1);
     while (1) {
         int selected = 0;
         reset_timer();
         set_time();
         start_screen(selected);
-        while(1){
+        while (1) {
             seed++;
             update_timer();
 
-            if (button_pressed()){ 
+            if (button_pressed()) {
                 int result = menu_action(&selected);
-                if (result == 1){
+                if (result == 1) {
                     break;
-                } 
-                else if (result == 2){
+                } else if (result == 2) {
                     update_start_menu(selected);
                 }
             }
-                
         }
         set_difficulty(selected);
         clear_board();
@@ -89,7 +80,6 @@ int main() {
         count_adjacent_loop();
         reset_timer();
         set_time();
-        
         draw_bg();
         draw_board();
 
@@ -117,20 +107,49 @@ int main() {
                     } else if (action_number == 2) {
                         flags--;
                     }
-                        
                 }
                 check_win();
                 if (game_state == 1) {
-                        //lose
                     break;
-                } else if(game_state == 2) {
-                        //win
+                } else if (game_state == 2) {
                     break;
                 }
             }
-                
         }
-        
-    }
 
+        int final_time = elapsed_seconds;
+        int flags_used = 0;
+        int revealed_safe = 0;
+        for (int y = 0; y < height; y++) {
+            for (int x = 0; x < width; x++) {
+                if (state[y][x] == 2) {
+                    flags_used++;
+                }
+                if (state[y][x] == 1 && board[y][x] != 9) {
+                    revealed_safe++;
+                }
+            }
+        }
+
+        reveal_all_mines();
+        update_board();
+        board_end_banner(game_state == 2);
+
+        reset_timer();
+        int delay = 0;
+        while (delay < 3) {
+            if (update_timer()) {
+                delay++;
+            }
+        }
+
+        end_screen(game_state == 2, selected, final_time, flags_used, revealed_safe);
+
+        while (1) {
+            update_timer();
+            if (button_pressed()) {
+                break;
+            }
+        }
+    }
 }
