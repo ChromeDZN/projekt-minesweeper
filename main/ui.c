@@ -146,7 +146,7 @@ void update_board(void){
                 else{
                     fill_tile(x, y, 0x49);
                     if (board[y][x] > 0){
-                        draw_pixel(20, 20, 0b11100000);  
+                        // draw_pixel(20, 20, 0b11100000);  
                         // fill_tile(x, y, 0b00011100);
                         char number = '0' + board[y][x];
                         draw_char(number, find_tile_x(x), find_tile_y(y), get_color(number));

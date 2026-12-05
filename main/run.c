@@ -60,6 +60,7 @@ int main() {
         int selected = 0;
         reset_timer();
         set_time();
+        set_bombs(0);
         start_screen(selected);
         while (1) {
             seed++;
@@ -102,11 +103,6 @@ int main() {
                     action(action_number, cursor_x, cursor_y);
                     update_board();
                     border_tile(cursor_x, cursor_y, 0b11100000);
-                    if (action_number == 2 && state[cursor_y][cursor_x] == 2) {
-                        flags++;
-                    } else if (action_number == 2) {
-                        flags--;
-                    }
                 }
                 check_win();
                 if (game_state == 1) {

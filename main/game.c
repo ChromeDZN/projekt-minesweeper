@@ -13,7 +13,7 @@ int width;
 int height;
 int mines;
 int game_state;
-
+extern int flags;
 // int cursor_x = 0;
 // int cursor_y = 0;
 // int switch2 = 0;
@@ -158,15 +158,37 @@ void action(int new_state, int x, int y) {
         } else if (current_state == 1 && tile_number == count_adjacent(x,y,0)) {
             for (int dx = -1; dx<=1; dx++){
                 for (int dy = -1; dy<=1; dy++){
-                    if(state[y+dy][x+dx] == 0){
-                        state[y+dy][x+dx] = 1;
+                    if (dx == 0 && dy ==0){
+                        continue;
+                    }
+                    int new_x = x+dx;
+                    int new_y = y+dy;
+                    if (new_x < 0 || new_x >= width || new_y < 0 || new_y >= height){
+                        continue;
+                    }
+                    if(state[new_y][new_x] == 0){
+                        if (board[new_y][new_x] == 9) {
+                            state[new_y][new_x] = 1;
+                            game_state = 1;
+                        } else if (board[new_y][new_x] == 0) {
+                            reveal_neighbours(new_x, new_y);
+                        } else {
+                            state[new_y][new_x] = 1;
+                        }
                     }
                 }
             }
         }
         state[y][x] = new_state; //
-    } else if (new_state == 2 && (current_state == 2 || current_state == 0)) {
-        state[y][x] = 2 - current_state;
+    } else if (new_state == 2){
+        if (current_state == 0 && flags < mines){
+            state[y][x] = 2;
+            flags++;
+        }
+        else if (current_state == 2){
+            state[y][x] = 0;
+            flags--;
+        }
     }
 }
 
@@ -177,7 +199,7 @@ void check_win(void){
     int revealed = 0;
     for (int x = 0; x<width; x++){
         for (int y = 0; y<height; y++){
-            if (state[y][x]==1){
+            if (state[y][x]==1 && board[y][x]!=9){
                 revealed++;
             }
         }
