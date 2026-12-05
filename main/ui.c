@@ -221,15 +221,15 @@ void update_start_menu(int selected) {
 void start_screen(int selected){
     draw_bg();
     // draw_rect(20,20,280, 200, 0x00);
-    draw_rect(0,0, 320, 3, 0xFF);
-    draw_rect(0,237, 320, 3, 0xFF);
+    draw_rect(0, 0, 320, 3, 0xFF);
+    draw_rect(0, 237, 320, 3, 0xFF);
     draw_rect(317, 0, 3, 240, 0xFF);
-    draw_rect(0,0, 3, 240, 0xFF);
+    draw_rect(0, 0, 3, 240, 0xFF);
 
-    draw_rect(9,9, 302, 3, 0x92);
-    draw_rect(9,9, 3, 222, 0x92);
-    draw_rect(9,228, 302, 3, 0x92);
-    draw_rect(311, 9, 3, 222, 0x92);
+    draw_rect(9, 9, 302, 3, 0x92);
+    draw_rect(9, 9, 3, 222, 0x92);
+    draw_rect(9, 228, 302, 3, 0x92);
+    draw_rect(308, 9, 3, 222, 0x92);
 
     draw_string("MINESWEEPER", 30, 30, 0b11110000, 3);
     draw_string("MINESWEEPER", 28, 28, 0xFC, 3);
