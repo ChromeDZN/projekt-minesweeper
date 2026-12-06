@@ -131,10 +131,123 @@ void test_action_flags(void) {
     CU_ASSERT_EQUAL(state[5][5], 1);
     CU_ASSERT_EQUAL(flags, 0);
 }
+void test_action_reveal_mine(void) {
+    set_difficulty(0);
+    clear_board();
+    flags = 0;
+    mines = 1;
+    board[2][2] = 9;
+    count_adjacent_loop();
 
-int main(){
+    action(1, 2, 2);
+    check_win();
+
+    CU_ASSERT_EQUAL(state[2][2], 1);
+    CU_ASSERT_EQUAL(game_state, 1);
+}
+void test_action_clear_valid(void) {
+    set_difficulty(0);
+    clear_board();
+    flags = 0;
+    mines = 1;
+    board[0][1] = 9;
+    count_adjacent_loop();
+
+    action(1, 0, 0);
+    action(1, 0, 0);
+    CU_ASSERT_EQUAL(state[1][0], 0);
+
+    action(2, 1, 0);
+    action(1, 0, 0);
+    CU_ASSERT_EQUAL(state[1][0], 1);
+    CU_ASSERT_EQUAL(state[1][1], 1);
+    CU_ASSERT_EQUAL(game_state, 0);
+}
+
+void test_action_clear_wrong(void) {
+    set_difficulty(0);
+    clear_board();
+    flags = 0;
+    mines = 1;
+    board[0][1] = 9;
+    count_adjacent_loop();
+
+    action(1, 0, 0); 
+    action(2, 0, 1); 
+    action(1, 0, 0);
+
+    CU_ASSERT_EQUAL(state[0][1], 1);
+    CU_ASSERT_EQUAL(game_state, 1);
+}
+
+void test_check_win(void) {
+    set_difficulty(0);
+    clear_board();
+    flags = 0;
+    mines = 1;
+    board[7][7] = 9;
+    count_adjacent_loop();
+    for (int y = 0; y < height; y++) {
+        for (int x = 0; x < width; x++) {
+            if (!(x == 7 && y == 7) && !(x == 0 && y == 0)) {
+                state[y][x] = 1;
+            }
+        }
+    }
+    check_win();
+    CU_ASSERT_EQUAL(game_state, 0);
+    action(1, 0, 0);
+    check_win();
+    CU_ASSERT_EQUAL(game_state, 2);
+}
+
+void test_reveal_all_mines(void) {
+    set_difficulty(0);
+    clear_board();
+    board[0][0] = 9;
+    board[1][1] = 9;
+    state[0][0] = 2;
+
+    reveal_all_mines();
+
+    CU_ASSERT_EQUAL(state[0][0], 2);
+    CU_ASSERT_EQUAL(state[1][1], 1);
+    CU_ASSERT_EQUAL(state[2][2], 0);
+}
+int init_suite(void) {
+    return 0;
+}
+
+
+int clean_suite(void) {
+    return 0;
+}
+int main() {
     if (CU_initialize_registry() != CUE_SUCCESS) {
         return CU_get_error();
     }
 
+    CU_pSuite suite = CU_add_suite("GameLogicSuite", init_suite, clean_suite);
+    if (suite == NULL) {
+        CU_cleanup_registry();
+        return CU_get_error();
+    }
+    CU_add_test(suite, "set_difficulty", test_set_difficulty);
+    CU_add_test(suite, "clear_board", test_clear_board);
+    CU_add_test(suite, "count_adjacent (mines)", test_count_adjacent_mines);
+    CU_add_test(suite, "count_adjacent (flags)", test_count_adjacent_flags);
+    CU_add_test(suite, "count_adjacent_loop", test_count_adjacent_loop);
+    CU_add_test(suite, "reveal_neighbours", test_reveal_neighbours);
+    CU_add_test(suite, "flags", test_action_flags);
+    CU_add_test(suite, "reveal mine", test_action_reveal_mine);
+    CU_add_test(suite, "clear valid", test_action_clear_valid);
+    CU_add_test(suite, "clear wrong flag", test_action_clear_wrong);
+    CU_add_test(suite, "check_win", test_check_win);
+    CU_add_test(suite, "reveal_all_mines", test_reveal_all_mines);
+    
+    CU_basic_set_mode(CU_BRM_VERBOSE);
+    CU_basic_run_tests();
+
+    CU_cleanup_registry();
+    return CU_get_error();
 }
