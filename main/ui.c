@@ -1,13 +1,7 @@
-volatile char *vga_screen_buffer = (volatile char*) 0x08000000;
+// Memory mapped register for vga screen buffer on dtekv board
+static volatile char * const vga_screen_buffer = (volatile char*) 0x08000000;
+// Array containing binary represantations for all ascii characters in 8 by 8 pixel format
 extern char font8x8_basic[128][8];
-void draw_bg() {
-    int i = 0;
-    while(i < (320 * 240)) {
-        vga_screen_buffer = (volatile char*) (0x08000000 + i);
-        *vga_screen_buffer = 0x49;
-        i++;
-    }
-}
 
 extern int height;
 extern int width;
@@ -16,12 +10,27 @@ extern int board[16][16];
 extern int state[16][16];
 #define tile_size 11
 
+
+/**
+ * Draws a single pixel of specified color
+ * 
+ * x: x coordinate of pixel on vga screen buffer
+ * y: y coordinate of pixel on vga screen buffer
+ * color: 8 bit rgb color code
+ * 
+ * Author: Yassin & Arnav
+ */
 void draw_pixel(int x, int y, int color){
      if (x < 0 || x >= 320 || y < 0 || y >= 240) return;
-    vga_screen_buffer = (volatile char*) (0x08000000 + (y*320+x));
-    *vga_screen_buffer = color;
+    vga_screen_buffer[y*320 + x] = color;
+    // *vga_screen_buffer = color;
 }
 
+/**
+ * Draws the entire game board grid in the middle of the screen
+ * 
+ * Author: Yassin
+ */
 void draw_board() {
     int board_length = width*tile_size;
 
@@ -31,38 +40,75 @@ void draw_board() {
     for(int i = padding_x; i < (board_length + padding_x + 1); i++) {
         for (int j = padding_y; j < (board_length+padding_y+1); j++)
         {
-            /* code */
             if((i - padding_x) % tile_size == 0 || (j - padding_y) % tile_size == 0) {
-                draw_pixel(i,j,0x00);
+                draw_pixel(i,j,0x00); // Tile border pixel
             } else {
-                draw_pixel(i,j,0x92);
+                draw_pixel(i,j,0x92); // Tile pixel
             }
 
             if(i == (board_length + padding_x)) {
-                draw_pixel(i,j,0x00);
+                draw_pixel(i,j,0x00); // Tile border pixel
             }
 
             if(j == (board_length+padding_y)) {
-                draw_pixel(i,j,0x00);
+                draw_pixel(i,j,0x00); // Tile border pixel
             }
         }
     }
 }
 
-void draw_char(char c, int x, int y, int color){
-    // int font1[8] = { 0x0C, 0x0E, 0x0C, 0x0C, 0x0C, 0x0C, 0x3F, 0x00};
+/**
+ * Draws a rectangle at specified coordinates with specified lengths and color
+ * 
+ * x: x coordinate of the top left most pixel
+ * y: y coordinate of the top left most pixel
+ * width: width of rectangle in pixels
+ * height: height of rectangle in pixels
+ * color: 8 bit rgb color code
+ * 
+ * Author: Arnav
+ */
+void draw_rect(int x, int y, int width, int height, int color){
+    for (int dy = 0; dy<height; dy++){
+        for (int dx = 0; dx<width; dx++){
+            draw_pixel(x+dx,y+dy, color);
+        }
+    }
+}
+
+/**
+ * Draws a specified character at a coordinate with specified color and size
+ * 
+ * c: The ascii code for character to be drawn
+ * x: x coordinate of 8 by 8 grid of character
+ * y: y coordinate of 8 by 8 grid of character 
+ * color: 8 bit rgb color code
+ * size: font size of character
+ * 
+ * Author: Arnav
+ */
+void draw_char_size(char c, int x, int y, int color, int size){
     for (int i = 0; i < 8; i++ ) {
         char line = font8x8_basic[(int)c][i];
         for (int j = 0; j < 8; j++ ) {
             int bit = 1 & line >> j;
             if (bit) {
-                draw_pixel(x + j,y + i, color);
+                draw_rect(x+j*size, y+i*size, size, size, color);
             }
         }
 
     }
 }
 
+/**
+ * Finds a tiles corresponding x index for the vga pixel screen
+ * 
+ * xIndex: Index/coordinate of a tile on the board
+ * 
+ * Returns: Index of a pixel on the vga buffer screen
+ * 
+ * Author: Yassin
+ */
 int find_tile_x(int xIndex) {
     int board_length = width*tile_size;
     int padding_x = (320 - board_length)/2; 
@@ -72,6 +118,15 @@ int find_tile_x(int xIndex) {
     return x;
 }
 
+/**
+ * Finds a tiles corresponding y index for the vga pixel screen
+ * 
+ * yIndex: Index/coordinate of a tile on the board
+ * 
+ * Returns: Index of a pixel on the vga buffer screen
+ * 
+ * Author: Yassin
+ */
 int find_tile_y(int yIndex) {
     int board_length = width*tile_size;
     int padding_y = (240 - board_length)/2; 
@@ -81,7 +136,13 @@ int find_tile_y(int yIndex) {
     return y;
 }
 
-
+/**
+ * Gets the predetermined color of numbers (and tiles)
+ * 
+ * c: The number (or tile state) that is about to be drawn
+ * 
+ * Returns: 8 bit color code of number or tile that is about to be drawn, in binary or hexadecimal
+ */
 int get_color(char c) {
     switch (c) {
         case '0': return 0x49;
@@ -99,7 +160,16 @@ int get_color(char c) {
     }
 }
 
-void fill_tile(int xIndex, int yIndex, int color){
+/**
+ * Fills a tile on the board with specified color (draws a colored square)
+ * 
+ * xIndex: Index/coordinate in x dimension of a tile on the board
+ * yIndex: Index/coordinate in y dimension of a tile on the board
+ * color: 8 bit color code
+ * 
+ * Author: Arnav, Yassin (Yassin added the ability to make borders, the if statement)
+ */
+void fill_tile(int xIndex, int yIndex, int color, int fill){
     int board_length = width*tile_size;
     int padding_y = (240 - board_length)/2;
     int padding_x = (320 - board_length)/2;
@@ -107,120 +177,136 @@ void fill_tile(int xIndex, int yIndex, int color){
     int y = padding_y + (tile_size) * yIndex;
     for (int dy = 1; dy < tile_size; dy++){
         for (int dx = 1; dx<tile_size; dx++){
-            draw_pixel(x+dx, y+dy, color);
-        }
-    }
-}
-
-void border_tile(int xIndex, int yIndex, int color) {
-    int board_length = width*tile_size;
-    int padding_y = (240 - board_length)/2;
-    int padding_x = (320 - board_length)/2;
-    int x = padding_x + (tile_size) * xIndex;
-    int y = padding_y + (tile_size) * yIndex;
-    for (int dy = 1; dy < tile_size; dy++){
-        for (int dx = 1; dx<tile_size; dx++){
-            if (dy == 1 || dy == (tile_size - 1) || dx == 1 || dx == (tile_size - 1)) {
+            if (fill)
+            {
+                draw_pixel(x+dx, y+dy, color);
+            } else if (dy == 1 || dy == (tile_size - 1) || dx == 1 || dx == (tile_size - 1)) {
                 draw_pixel(x+dx, y+dy, color);
             }
         }
     }
 }
 
+/**
+ * Updates the appearance of the board, draws the entire board based on states and board
+ * 
+ * Author: Arnav
+ */
 void update_board(void){
-    // int xpos;
-    // int ypos;
     for (int y=0; y<height; y++){
         for (int x=0; x<width; x++){
-            // xpos = find_tile_x(x);
-            // ypos = find_tile_y(y);
-            if (state[y][x]==0){
-                fill_tile(x, y, 0x92);
+            if (state[y][x]==0){ // hidden tile
+                fill_tile(x, y, 0x92, 1);
             }
             else if (state[y][x]==1){
-                // fill_tile(x, y, 0b11100000);
-                if (board[y][x]==9){
-                    fill_tile(x, y, 0b11100000);
-                    draw_char('*', find_tile_x(x), find_tile_y(y), 0x00);
+                if (board[y][x]==9){ // revealed mine tile
+                    fill_tile(x, y, 0b11100000, 1);
+                    draw_char_size('*', find_tile_x(x), find_tile_y(y), 0x00, 1);
                 }
-                else{
-                    fill_tile(x, y, 0x49);
+                else{ // revealed tile
+                    fill_tile(x, y, 0x49, 1);
                     if (board[y][x] > 0){
-                        // draw_pixel(20, 20, 0b11100000);  
-                        // fill_tile(x, y, 0b00011100);
                         char number = '0' + board[y][x];
-                        draw_char(number, find_tile_x(x), find_tile_y(y), get_color(number));
+                        draw_char_size(number, find_tile_x(x), find_tile_y(y), get_color(number), 1);
                     }
                 }
-            } else {
-                draw_char('f', find_tile_x(x), find_tile_y(y), 0xFF);
+            } else { // flagged tile
+                draw_char_size('f', find_tile_x(x), find_tile_y(y), 0xFF, 1);
             } 
         }
     }
 }
 
-void draw_rect(int x, int y, int width, int height, int color){
-    for (int dy = 0; dy<height; dy++){
-        for (int dx = 0; dx<width; dx++){
-            draw_pixel(x+dx,y+dy, color);
-        }
-    }
-}
-
-void draw_char_size(char c, int x, int y, int color, int size){
-    for (int i = 0; i < 8; i++ ) {
-        char line = font8x8_basic[(int)c][i];
-        for (int j = 0; j < 8; j++ ) {
-            int bit = 1 & line >> j;
-            if (bit) {
-                draw_rect(x+j*size, y+i*size, size, size, color);
-            }
-        }
-
-    }
-}
-
+/**
+ * Draws a string
+ * 
+ * s[]: array of chars, string
+ * x: x coordinate of 8 by 8 grid of character
+ * y: y coordinate of 8 by 8 grid of character 
+ * color: 8 bit rgb color code
+ * size: font size of characters in string
+ * 
+ * Author: Arnav
+ */
 void draw_string(char s[], int x, int y, int color, int size){
     for (int i=0; s[i]!='\0'; i++){
         draw_char_size(s[i], x+i*8*size, y, color, size);
     }
 }
-void draw_button(int x, int y, int w, int h, int selected, char label[], int text_x) {
-    
-    int border;
-    if (selected) {
-        border = 0xFC;
-    } else {
-        border = 0x92;
-    }
+
+/**
+ * Draws a border on a menu button by drawing 4 small rectangles around it
+ * 
+ * x: x coordinate of top left most pixel on vga screen buffer
+ * y: y coordinate of top left most pixel on vga screen buffer
+ * w: width of the border
+ * h: height of the border
+ * selected: bool on if the button is selected or not, changes color of border to yellow
+ * 
+ * Author: Arnav
+ */
+void draw_button_border(int x, int y, int w, int h, int selected) {
+    int border = selected ? 0xFC : 0x92;
+
     draw_rect(x + 2, y, w - 4, 2, border);         
     draw_rect(x + 2, y + h - 2, w - 4, 2, border); 
     draw_rect(x, y + 2, 2, h - 4, border);        
     draw_rect(x + w - 2, y + 2, 2, h - 4, border); 
+}
 
+/**
+ * Draws a button with text in the middle
+ * 
+ * x: x coordinate of top left most pixel on vga screen buffer
+ * y: y coordinate of top left most pixel on vga screen buffer
+ * w: width of the button
+ * h: height of the button
+ * selected: bool on if the button is selected, passed on to draw_button_border
+ * label[]: text that goes on the button
+ * text_x: x coordinate of the text inside the button
+ * 
+ * Author: Arnav
+ */
+void draw_button(int x, int y, int w, int h, int selected, char label[], int text_x) {
+    draw_button_border(x, y, w, h, selected);
     draw_rect(x + 2, y + 2, w - 4, h - 4, 0x00);
     draw_rect(x + 3, y + 3, w - 6, h - 6, 0x49);
 
     draw_string(label, text_x, y + 6, 0xFF, 2);
 }
 
+/**
+ * Redraws the arrow and the borders of the buttons on the main menu screen 
+ * 
+ * Author: Arnav
+ */
 void update_start_menu(int selected) {
-    
-    draw_rect(72, 84, 20, 100, 0x49);
 
-    
-    draw_button(100, 84,  120, 28, selected == 0, "EASY",   128);
-    draw_button(100, 120, 120, 28, selected == 1, "NORMAL", 112);
-    draw_button(100, 156, 120, 28, selected == 2, "HARD",   128);
+    draw_button_border(100, 84,  120, 28, selected == 0);
+    draw_button_border(100, 120, 120, 28, selected == 1);
+    draw_button_border(100, 156, 120, 28, selected == 2);
 
+    // Yassin wrote this (draws the arrow and fills over the other arrow positions):
+    for (int i = 0; i < 3; i++)
+    {
+        int arrow_y = 84 + i * 36 + 6;
+        if (i == selected) {
+            draw_char_size('>', 76, arrow_y, 0xFC, 2);
+        } else {
+            draw_char_size('>', 76, arrow_y, 0x49, 2);
+        }
+    }
     
-    int arrow_y = 84 + selected * 36 + 6;
-    draw_char_size('>', 76, arrow_y, 0xFC, 2);
 }
 
-void start_screen(int selected){
-    draw_bg();
-    // draw_rect(20,20,280, 200, 0x00);
+/**
+ * Draws the entire start screen 
+ * 
+ * Author: Arnav
+ */
+void start_screen(){
+    draw_rect(0,0,320,240,0x49); // background
+    
     draw_rect(0, 0, 320, 3, 0xFF);
     draw_rect(0, 237, 320, 3, 0xFF);
     draw_rect(317, 0, 3, 240, 0xFF);
@@ -236,10 +322,20 @@ void start_screen(int selected){
     // draw_string("SELECT DIFFICULTY", 92, 62, 0xFF, 1);
     draw_rect(22, 64, 276, 2, 0xFC);
 
-    update_start_menu(selected);
+    draw_button(100, 84,  120, 28, 1, "EASY",   128);
+    draw_button(100, 120, 120, 28, 0, "NORMAL", 112);
+    draw_button(100, 156, 120, 28, 0, "HARD",   128);
 
+    update_start_menu(0);
 }
 
+/**
+ * Draws out end message at the top of the screen before end screen
+ * 
+ * won: bool on if user won or not
+ * 
+ * Author: Arnav
+ */
 void board_end_banner(int won) {
     draw_rect(0, 0, 320, 28, 0x49);
 
@@ -252,6 +348,17 @@ void board_end_banner(int won) {
     }
 }
 
+/**
+ * Draws the end screen with statistics and info about the round
+ * 
+ * won: bool on if user won or not
+ * difficulty: difficulty state, 0-2
+ * final_time: time when the game ended
+ * flags_used: amount of flags put down
+ * revealed_safe: amount of tiles revealed that were not mines
+ * 
+ * Author: Arnav
+ */
 void end_screen(int won, int difficulty, int final_time, int flags_used, int revealed_safe) {
     int accent;
     if (won){
@@ -261,7 +368,8 @@ void end_screen(int won, int difficulty, int final_time, int flags_used, int rev
     }
     int total_safe = width * height - mines;
     if (flags_used > 99) flags_used = 99;
-    draw_bg();
+    draw_rect(0,0,320,240,0x49); // background
+    
     draw_rect(0, 0, 320, 3, 0xFF);
     draw_rect(0, 237, 320, 3, 0xFF);
     draw_rect(317, 0, 3, 240, 0xFF);
@@ -294,14 +402,14 @@ void end_screen(int won, int difficulty, int final_time, int flags_used, int rev
     }
 
     // Time
-    char time_str[] = "TIME:     000S";
+    static char time_str[] = "TIME:     000S";
     time_str[10] = '0' + (final_time / 100) % 10;
     time_str[11] = '0' + (final_time / 10) % 10;
     time_str[12] = '0' + final_time % 10;
     draw_string(time_str, 48, 100, 0xFF, 2);
 
     // Flags and mines
-    char flag_str[] = "FLAGS:   00/00";
+    static char flag_str[] = "FLAGS:   00/00";
     flag_str[9]  = '0' + (flags_used / 10) % 10;
     flag_str[10] = '0' + flags_used % 10;
     flag_str[12] = '0' + (mines / 10) % 10;
@@ -309,7 +417,7 @@ void end_screen(int won, int difficulty, int final_time, int flags_used, int rev
     draw_string(flag_str, 48, 122, 0xFF, 2);
 
     // safe tiles
-    char safe_str[] = "SAFE:  000/000";
+    static char safe_str[] = "SAFE:  000/000";
     safe_str[7]  = '0' + (revealed_safe / 100) % 10;
     safe_str[8]  = '0' + (revealed_safe / 10) % 10;
     safe_str[9]  = '0' + revealed_safe % 10;

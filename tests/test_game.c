@@ -1,6 +1,7 @@
 #include <CUnit/Basic.h>
 #include <CUnit/CUnit.h>
 
+// External game state variables from game.c
 extern int board[16][16];
 extern int state[16][16];
 extern int width;
@@ -9,6 +10,7 @@ extern int mines;
 extern int game_state;
 extern unsigned int seed;
 
+// External game logic functions from game.c
 extern void set_difficulty(int mode);
 extern void clear_board(void);
 extern void set_mines(void);
@@ -19,8 +21,14 @@ extern void action(int new_state, int x, int y);
 extern void check_win(void);
 extern void reveal_all_mines(void);
 
+// Global flag counter required by game.c
 int flags = 0;  
 
+/**
+ * Tests that set_difficulty sets correct dimensions and amount of mines for all 3 difficulties
+ * 
+ * Author: Arnav
+ */
 void test_set_difficulty(void){
     set_difficulty(0);
     CU_ASSERT_EQUAL(width, 8);
@@ -36,6 +44,11 @@ void test_set_difficulty(void){
     CU_ASSERT_EQUAL(mines, 40);
 }
 
+/**
+ * Tests that clear_board zeroes out the entirety of board and state and sets game state to 0
+ * 
+ * Author: Arnav
+ */
 void test_clear_board(void){
     board[0][1] = 9;
     board[2][3] = 2;
@@ -52,6 +65,11 @@ void test_clear_board(void){
     CU_ASSERT_EQUAL(game_state, 0);
 }
 
+/**
+ * Tests count_adjacent when counting neighbouring mines, also tests edge cases on the borders and corners
+ * 
+ * Author: Arnav
+ */
 void test_count_adjacent_mines(void) {
     set_difficulty(0);
     clear_board();
@@ -64,6 +82,11 @@ void test_count_adjacent_mines(void) {
     CU_ASSERT_EQUAL(count_adjacent(5, 5, 1), 0);
 }
 
+/**
+ * Tests count_adjacent when counting neighbouring flagged tiles, also tests edge cases on the borders and corners
+ * 
+ * Author: Arnav
+ */
 void test_count_adjacent_flags(void) {
     set_difficulty(0);
     clear_board();
@@ -75,6 +98,11 @@ void test_count_adjacent_flags(void) {
     CU_ASSERT_EQUAL(count_adjacent(5, 5, 0), 0);
 }
 
+/**
+ * Tests that count_adjacent_loop fills out the entire board with accurate mine counts
+ * 
+ * Author: Arnav
+ */
 void test_count_adjacent_loop(void) {
     set_difficulty(0);
     clear_board();
@@ -88,6 +116,11 @@ void test_count_adjacent_loop(void) {
     CU_ASSERT_EQUAL(board[5][5], 0);
 }
 
+/**
+ * Tests that reveal_neighbours reveals the correct neighbours and "propagates" (doesn't stop at the directly adjacent tiles)
+ * 
+ * Author: Arnav
+ */
 void test_reveal_neighbours(void) {
     set_difficulty(0);
     clear_board();
@@ -107,6 +140,12 @@ void test_reveal_neighbours(void) {
     CU_ASSERT_EQUAL(state[4][2], 0);
     CU_ASSERT_EQUAL(state[4][5], 0);
 }
+
+/**
+ * Tests placing and removing flags, flagged tiles being unable to be revealed and ignoring flags on already revealed tiles
+ * 
+ * Author: Arnav
+ */
 void test_action_flags(void) {
     set_difficulty(0);
     clear_board();
@@ -131,6 +170,12 @@ void test_action_flags(void) {
     CU_ASSERT_EQUAL(state[5][5], 1);
     CU_ASSERT_EQUAL(flags, 0);
 }
+
+/**
+ * Tests that revealing a mine sets game_state to 1 (loss)
+ * 
+ * Author: Arnav
+ */
 void test_action_reveal_mine(void) {
     set_difficulty(0);
     clear_board();
@@ -145,6 +190,12 @@ void test_action_reveal_mine(void) {
     CU_ASSERT_EQUAL(state[2][2], 1);
     CU_ASSERT_EQUAL(game_state, 1);
 }
+
+/**
+ * Tests revealing adjacent tiles when an already revealed tile has enough adjacent flags
+ * 
+ * Author: Arnav
+ */
 void test_action_clear_valid(void) {
     set_difficulty(0);
     clear_board();
@@ -164,6 +215,12 @@ void test_action_clear_valid(void) {
     CU_ASSERT_EQUAL(game_state, 0);
 }
 
+/**
+ * Tests revealing adjacent tiles when an already revealed tile has enough adjacent flags leads to 
+ * a loss if flags were placed incorrectly
+ * 
+ * Author: Arnav
+ */
 void test_action_clear_wrong(void) {
     set_difficulty(0);
     clear_board();
@@ -180,6 +237,12 @@ void test_action_clear_wrong(void) {
     CU_ASSERT_EQUAL(game_state, 1);
 }
 
+/**
+ * Tests that check_win keeps game_state at 0 (still playing) until win conditions are met (all non-mine tiles revealed)
+ * and then sets it to 2 (win)
+ * 
+ * Author: Arnav
+ */
 void test_check_win(void) {
     set_difficulty(0);
     clear_board();
@@ -201,6 +264,11 @@ void test_check_win(void) {
     CU_ASSERT_EQUAL(game_state, 2);
 }
 
+/**
+ * Tests that reveal_all_mines reveals all unflagged mines and only unflagged mines
+ * 
+ * Author: Arnav
+ */
 void test_reveal_all_mines(void) {
     set_difficulty(0);
     clear_board();
@@ -214,14 +282,36 @@ void test_reveal_all_mines(void) {
     CU_ASSERT_EQUAL(state[1][1], 1);
     CU_ASSERT_EQUAL(state[2][2], 0);
 }
+
+/**
+ * CUnit suite initialization callback
+ * 
+ * Returns: 0 on success
+ * 
+ * Author: Arnav
+ */
 int init_suite(void) {
     return 0;
 }
 
-
+/**
+ * CUnit suite cleanup callback
+ * 
+ * Returns: 0 on success
+ * 
+ * Author: Arnav
+ */
 int clean_suite(void) {
     return 0;
 }
+
+/**
+ * Registers and runs all CUnit game logic tests in verbose mode
+ * 
+ * Returns: CUnit error code (CUE_SUCCESS if no registry/runner errors occurred)
+ * 
+ * Author: Arnav
+ */
 int main() {
     if (CU_initialize_registry() != CUE_SUCCESS) {
         return CU_get_error();

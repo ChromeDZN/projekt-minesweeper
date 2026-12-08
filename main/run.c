@@ -1,69 +1,72 @@
-// #include "game.c"
-// #include "ui.c"
-// #include "controls.c"
-
+// External functions from game.c
 extern void action(int new_state, int x, int y);
 extern void check_win();
-
 extern void set_difficulty(int d);
 extern void clear_board();
 extern void set_mines();
 extern void count_adjacent_loop();
-extern void draw_bg();
-extern void draw_board();
-extern void draw_pixel(int x, int y, int color);
-extern void update_board();
-extern void start_screen(int selected);
-extern void update_start_menu(int selected);
-extern int menu_action(int *selected);
-extern void draw_char(char c, int x, int y, int color);
-extern int find_tile_x(int xIndex);
-extern int find_tile_y(int yIndex);
-extern int get_color(char c);
-extern void draw_char_size(char c, int x, int y, int color, int size);
-extern void draw_rect(int x, int y, int width, int height, int color);
-extern void border_tile(int xIndex, int yIndex, int color);
 extern void reveal_all_mines();
+
+// External functions from ui.c
+extern void draw_rect(int x, int y, int width, int height, int color);
+extern void draw_board();
+extern void update_board();
+extern void start_screen();
+extern void update_start_menu(int selected);
+extern int get_color(char c);
+extern void fill_tile(int xIndex, int yIndex, int color, int fill);
 extern void board_end_banner(int won);
 extern void end_screen(int won, int difficulty, int final_time, int flags_used, int revealed_safe);
+
+// External functions from controls.c
 extern int button_pressed();
 extern int get_action();
-
 extern void init_timer();
 extern int update_timer();
 extern void reset_timer();
+extern int menu_action(int *selected);
+extern void set_bombs(int bombs);
+extern void set_time();
 
+// External game state variables from game.c
 extern int height;
 extern int width;
 extern int mines;
 extern int board[16][16];
 extern int state[16][16];
-extern int cursor_x;
-extern int cursor_y;
 extern unsigned int seed;
-
-extern int old_cursor_x;
-extern int old_cursor_y;
-extern volatile int *button;
 extern int game_state;
 
+// External input and timer variables from controls.c
+extern int cursor_x;
+extern int cursor_y;
+extern int old_cursor_x;
+extern int old_cursor_y;
 extern int elapsed_seconds;
 
-extern void set_bombs(int bombs);
-extern void set_time();
-
+// Number of flags placed
 int flags = 0;
-int md = 0;
+
+/**
+ *  Main loop for the entire program, contains an inner game loop for each round of minesweeper
+ * Begins with start screen where you choose difficulty, then it initializes and sets up the game and begins the game loop
+ * End screen after every round
+ * 
+ * Returns: 0 (You can never exit the main loop)
+ * 
+ * Author: Yassin & Arnav (Yassin handled gameplay loop, outer loop and seed generation, and arnav handled initialization and ui)
+ */
 int main() {
     init_timer();
     while (1) {
+        // Start screen and reset display
         int selected = 0;
         reset_timer();
         set_time();
         set_bombs(0);
-        start_screen(selected);
+        start_screen();
         while (1) {
-            seed++;
+            seed++; // Seed used for generating bombs is set when the user finally chooses a difficulty
             update_timer();
 
             if (button_pressed()) {
@@ -75,13 +78,15 @@ int main() {
                 }
             }
         }
+
+        // Board initialization
         set_difficulty(selected);
         clear_board();
         set_mines();
         count_adjacent_loop();
         reset_timer();
         set_time();
-        draw_bg();
+        draw_rect(0,0,320,240,0x49); // Background
         draw_board();
 
         cursor_x = 0;
@@ -89,20 +94,22 @@ int main() {
         old_cursor_x = 0;
         old_cursor_y = 0;
         flags = 0;
-        border_tile(cursor_x, cursor_y, 0b11100000);
+        fill_tile(cursor_x, cursor_y, 0b11100000, 0);
+
+        // Main gameplay loop,
         while (1) {
             update_timer();
             set_time();
             set_bombs(mines - flags);
             if (button_pressed()) {
                 int action_number = get_action();
-                if (action_number == 3) {
-                    border_tile(old_cursor_x, old_cursor_y, get_color(state[old_cursor_y][old_cursor_x]));
-                    border_tile(cursor_x, cursor_y, 0b11100000);
-                } else {
+                if (action_number == 3) { // Change selected tile and change highlighted tile
+                    fill_tile(old_cursor_x, old_cursor_y, get_color(state[old_cursor_y][old_cursor_x]), 0);
+                    fill_tile(cursor_x, cursor_y, 0b11100000, 0);
+                } else { // Reveal or flag and redraw board and cursor
                     action(action_number, cursor_x, cursor_y);
                     update_board();
-                    border_tile(cursor_x, cursor_y, 0b11100000);
+                    fill_tile(cursor_x, cursor_y, 0b11100000, 0);
                 }
                 check_win();
                 if (game_state == 1) {
@@ -113,6 +120,7 @@ int main() {
             }
         }
 
+        // Calculate round statistics
         int final_time = elapsed_seconds;
         int flags_used = 0;
         int revealed_safe = 0;
@@ -127,6 +135,7 @@ int main() {
             }
         }
 
+        // Reveal all mines and show end game message for 3 seconds
         reveal_all_mines();
         update_board();
         board_end_banner(game_state == 2);
@@ -139,6 +148,7 @@ int main() {
             }
         }
 
+        // Show end screen and stats until button is pressed
         end_screen(game_state == 2, selected, final_time, flags_used, revealed_safe);
 
         while (1) {
